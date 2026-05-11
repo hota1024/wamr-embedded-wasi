@@ -72,6 +72,10 @@ if (NOT CMAKE_BUILD_EARLY_EXPANSION)
     set (WAMR_BUILD_LIBC_WASI 1)
   endif ()
 
+  if (CONFIG_WAMR_ENABLE_WASI_GPIO)
+    set (WAMR_BUILD_WASI_GPIO 1)
+  endif ()
+
   if (CONFIG_WAMR_ENABLE_LIB_PTHREAD)
     set (WAMR_BUILD_LIB_PTHREAD 1)
   endif ()
@@ -89,9 +93,14 @@ if (NOT CMAKE_BUILD_EARLY_EXPANSION)
                     "${IWASM_COMMON_DIR}")
 endif ()
 
+set (wamr_required_components pthread lwip esp_timer)
+if (CONFIG_WAMR_ENABLE_WASI_GPIO)
+  list (APPEND wamr_required_components driver esp_adc esp_rom)
+endif ()
+
 idf_component_register(SRCS ${srcs}
                        INCLUDE_DIRS ${include_dirs}
-                       REQUIRES pthread lwip esp_timer
+                       REQUIRES ${wamr_required_components}
                        KCONFIG ${CMAKE_CURRENT_LIST_DIR}/Kconfig)
 
 target_compile_options(${COMPONENT_LIB} PRIVATE "-Wno-format")
@@ -112,4 +121,8 @@ endif ()
 
 if (CONFIG_WAMR_ENABLE_INTERP)
   target_compile_definitions(${COMPONENT_LIB} PUBLIC -DWASM_ENABLE_INTERP=1)
+endif ()
+
+if (CONFIG_WAMR_ENABLE_WASI_GPIO)
+  target_compile_definitions(${COMPONENT_LIB} PUBLIC -DWASM_ENABLE_WASI_GPIO=1)
 endif ()

@@ -55,6 +55,15 @@ menu "WASM Micro Runtime"
         bool "Libc WASI"
         default y
 
+    config WAMR_ENABLE_WASI_GPIO
+        bool "WASI GPIO (wasi:gpio@0.2.0)"
+        default n
+        help
+            Expose `wasi:gpio/digital@0.2.0`, `wasi:gpio/analog@0.2.0`
+            and `wasi:gpio/delay@0.2.0` to wasm modules. The ESP-IDF
+            backend uses `driver/gpio.h`, `driver/ledc.h` and
+            `esp_adc/adc_oneshot.h` (the latter requires ESP-IDF 5.x).
+
     config WAMR_ENABLE_MEMORY_PROFILING
         bool "Memory profiling"
         default n

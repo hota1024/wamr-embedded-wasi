@@ -18,6 +18,9 @@
 #if WASM_ENABLE_WASI_NN != 0 || WASM_ENABLE_WASI_EPHEMERAL_NN != 0
 #include "wasi_nn_host.h"
 #endif
+#if WASM_ENABLE_WASI_GPIO != 0
+#include "wasi_gpio_host.h"
+#endif
 
 static NativeSymbolsList g_native_symbols_list = NULL;
 
@@ -487,6 +490,7 @@ wasm_native_init()
     || WASM_ENABLE_APP_FRAMEWORK != 0 || WASM_ENABLE_LIBC_WASI != 0      \
     || WASM_ENABLE_LIB_PTHREAD != 0 || WASM_ENABLE_LIB_WASI_THREADS != 0 \
     || WASM_ENABLE_WASI_NN != 0 || WASM_ENABLE_WASI_EPHEMERAL_NN != 0    \
+    || WASM_ENABLE_WASI_GPIO != 0                                        \
     || WASM_ENABLE_SHARED_HEAP != 0
     NativeSymbol *native_symbols;
     uint32 n_native_symbols;
@@ -597,6 +601,27 @@ wasm_native_init()
         goto fail;
 #endif /* WASM_ENABLE_WASI_NN != 0 || WASM_ENABLE_WASI_EPHEMERAL_NN != 0 */
 
+#if WASM_ENABLE_WASI_GPIO != 0
+    if (!wasi_gpio_initialize())
+        goto fail;
+
+    n_native_symbols = get_wasi_gpio_digital_export_apis(&native_symbols);
+    if (n_native_symbols > 0
+        && !wasm_native_register_natives(WASI_GPIO_MODULE_DIGITAL,
+                                         native_symbols, n_native_symbols))
+        goto fail;
+    n_native_symbols = get_wasi_gpio_analog_export_apis(&native_symbols);
+    if (n_native_symbols > 0
+        && !wasm_native_register_natives(WASI_GPIO_MODULE_ANALOG,
+                                         native_symbols, n_native_symbols))
+        goto fail;
+    n_native_symbols = get_wasi_gpio_delay_export_apis(&native_symbols);
+    if (n_native_symbols > 0
+        && !wasm_native_register_natives(WASI_GPIO_MODULE_DELAY,
+                                         native_symbols, n_native_symbols))
+        goto fail;
+#endif /* WASM_ENABLE_WASI_GPIO != 0 */
+
 #if WASM_ENABLE_QUICK_AOT_ENTRY != 0
     if (!quick_aot_entry_init()) {
 #if WASM_ENABLE_SPEC_TEST != 0 || WASM_ENABLE_LIBC_BUILTIN != 0          \
@@ -605,6 +630,7 @@ wasm_native_init()
     || WASM_ENABLE_APP_FRAMEWORK != 0 || WASM_ENABLE_LIBC_WASI != 0      \
     || WASM_ENABLE_LIB_PTHREAD != 0 || WASM_ENABLE_LIB_WASI_THREADS != 0 \
     || WASM_ENABLE_WASI_NN != 0 || WASM_ENABLE_WASI_EPHEMERAL_NN != 0    \
+    || WASM_ENABLE_WASI_GPIO != 0                                        \
     || WASM_ENABLE_SHARED_HEAP != 0
         goto fail;
 #else
@@ -620,6 +646,7 @@ wasm_native_init()
     || WASM_ENABLE_APP_FRAMEWORK != 0 || WASM_ENABLE_LIBC_WASI != 0      \
     || WASM_ENABLE_LIB_PTHREAD != 0 || WASM_ENABLE_LIB_WASI_THREADS != 0 \
     || WASM_ENABLE_WASI_NN != 0 || WASM_ENABLE_WASI_EPHEMERAL_NN != 0    \
+    || WASM_ENABLE_WASI_GPIO != 0                                        \
     || WASM_ENABLE_SHARED_HEAP != 0
 fail:
     wasm_native_destroy();
@@ -649,6 +676,10 @@ wasm_native_destroy()
 
 #if WASM_ENABLE_WASI_NN != 0 || WASM_ENABLE_WASI_EPHEMERAL_NN != 0
     wasi_nn_destroy();
+#endif
+
+#if WASM_ENABLE_WASI_GPIO != 0
+    wasi_gpio_destroy();
 #endif
 
     node = g_native_symbols_list;
